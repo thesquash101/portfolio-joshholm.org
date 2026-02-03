@@ -19,6 +19,12 @@ export default {
       });
     }
 
+// CALL WORKER
+const response = await fetch('https://your-worker-url.workers.dev/api/chat', {
+  method: 'POST',
+  body: JSON.stringify({ prompt: "Hello!" })
+});
+
     // 2. Handle Website View (GET)
     const html = `
     <!DOCTYPE html>
