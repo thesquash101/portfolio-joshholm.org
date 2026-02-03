@@ -1,0 +1,121 @@
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    // 1. Handle AI Chat API requests (POST)
+    if (request.method === "POST" && url.pathname === "/api/chat") {
+      const { prompt } = await request.json();
+      
+      const chat = {
+        messages: [
+          { role: 'system', content: 'You are a cybersecurity expert assistant for a student portfolio. Be professional and concise.' },
+          { role: 'user', content: prompt }
+        ]
+      };
+
+      const response = await env.AI.run('@cf/meta/llama-3-8b-instruct', chat);
+      return new Response(JSON.stringify(response), {
+        headers: { "content-type": "application/json" }
+      });
+    }
+
+    // 2. Handle Website View (GET)
+    const html = `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Cybersecurity Portfolio | Terminal</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <style>
+            body { background-color: #0a0a0a; color: #00ff41; font-family: 'Courier New', Courier, monospace; }
+            .terminal-card { border: 1px solid #00ff41; box-shadow: 0 0 10px #00ff4133; }
+            input { background: transparent; border: 1px solid #00ff41; color: #00ff41; }
+            button { background: #00ff41; color: #0a0a0a; font-weight: bold; }
+        </style>
+    </head>
+    <body class="p-4 md:p-10">
+        <div class="max-w-4xl mx-auto">
+            <header class="mb-10">
+                <h1 class="text-3xl font-bold uppercase tracking-widest text-white mb-2">> System.Initialize(Portfolio)</h1>
+                <p class="opacity-70 text-sm italic">Status: Online | Cybersecurity Student</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="terminal-card p-6 rounded">
+                    <h2 class="text-xl mb-4 text-white border-b border-green-900 pb-2">Identify</h2>
+                    <ul class="space-y-2 text-sm">
+                        <li>[NAME]: Joshua Holm</li>
+                        <li>[FOCUS]: Network Security</li>
+                        <li>[LANG]: C++, Bash, SQL</li>
+                        <li>[CERT]: CompTIA Security+ (In Progress)</li>
+                    </ul>
+                </div>
+
+                <div class="md:col-span-2 space-y-6">
+                    <section class="terminal-card p-6 rounded">
+                        <h2 class="text-xl mb-4 text-white uppercase">> Experience_Log</h2>
+                        <div class="space-y-4 text-sm">
+                            <div>
+                                <p class="font-bold text-white"># Network Vulnerability Lab</p>
+                                <p class="opacity-80">Identified and mitigated SQL injection vulnerabilities in a sandbox environment.</p>
+                            </div>
+                            <div>
+                                <p class="font-bold text-white"># C++ Systems Programming</p>
+                                <p class="opacity-80">Developed low-level memory management tools and file encryption scripts.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="terminal-card p-6 rounded bg-black">
+                        <h2 class="text-xl mb-4 text-white uppercase">> Ask_AI_Consultant</h2>
+                        <div id="chat-output" class="mb-4 h-32 overflow-y-auto text-xs opacity-80 border-b border-green-900 pb-2">
+                            Welcome. Ask me about cybersecurity concepts or this portfolio.
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="user-input" placeholder="Query model..." class="w-full p-2 text-sm focus:outline-none">
+                            <button onclick="askAI()" id="send-btn" class="px-4 py-2 text-sm hover:bg-white transition-colors">RUN</button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            async function askAI() {
+                const input = document.getElementById('user-input');
+                const output = document.getElementById('chat-output');
+                const btn = document.getElementById('send-btn');
+                
+                if (!input.value) return;
+
+                const query = input.value;
+                input.value = '';
+                btn.innerText = 'WAIT...';
+                output.innerHTML += \`<div class="mt-2 text-white">> \${query}</div>\`;
+
+                try {
+                    const response = await fetch('/api/chat', {
+                        method: 'POST',
+                        body: JSON.stringify({ prompt: query })
+                    });
+                    const data = await response.json();
+                    output.innerHTML += \`<div class="mt-1 text-green-400">RESULT: \${data.response}</div>\`;
+                } catch (err) {
+                    output.innerHTML += \`<div class="text-red-500">ERROR: Connection timed out.</div>\`;
+                }
+                
+                btn.innerText = 'RUN';
+                output.scrollTop = output.scrollHeight;
+            }
+        </script>
+    </body>
+    </html>
+    `;
+
+    return new Response(html, {
+      headers: { "content-type": "text/html;charset=UTF-8" },
+    });
+  },
+};
